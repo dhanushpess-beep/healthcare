@@ -561,4 +561,5 @@ with tab3:
                 10, "Total_Billing"
             )
 
-            fig = px.bar(
+            fig = px.bar
+            )
