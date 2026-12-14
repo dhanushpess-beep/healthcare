@@ -1,26 +1,32 @@
 
 from reportlab.lib.pagesizes import A4
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer,
-    Preformatted, PageBreak
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Preformatted,
+    PageBreak
 )
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
 from reportlab.lib.units import mm
 from pathlib import Path
 
-# Read your complete dashboard code
-code_file = Path("app.py")
-output_file = "Healthcare_Dashboard_Full_Code.pdf"
+# Correct Python source file
+BASE_DIR = Path(__file__).parent
+
+code_file = BASE_DIR / "healthcare.py"
+output_file = BASE_DIR / "Healthcare_Dashboard_Full_Code.pdf"
 
 if not code_file.exists():
-    raise FileNotFoundError("app.py not found!")
+    raise FileNotFoundError(
+        f"Python file not found: {code_file}"
+    )
 
 code = code_file.read_text(encoding="utf-8")
 
-# PDF setup
 doc = SimpleDocTemplate(
-    output_file,
+    str(output_file),
     pagesize=A4,
     rightMargin=15 * mm,
     leftMargin=15 * mm,
@@ -34,8 +40,7 @@ title_style = ParagraphStyle(
     "CodeTitle",
     parent=styles["Title"],
     fontSize=18,
-    textColor=colors.HexColor("#1D4ED8"),
-    spaceAfter=12
+    textColor=colors.HexColor("#1D4ED8")
 )
 
 code_style = ParagraphStyle(
@@ -48,42 +53,34 @@ code_style = ParagraphStyle(
     borderPadding=7
 )
 
-elements = []
+elements = [
+    Paragraph("Healthcare Performance Dashboard", title_style),
+    Spacer(1, 10),
+    Paragraph("Complete Python Source Code", styles["Heading2"]),
+    Spacer(1, 15)
+]
 
-elements.append(
-    Paragraph(
-        "Healthcare Performance Dashboard",
-        title_style
-    )
-)
-
-elements.append(
-    Paragraph(
-        "Complete Python Source Code",
-        styles["Heading2"]
-    )
-)
-
-elements.append(Spacer(1, 12))
-
-# Add complete source code with line wrapping
-lines = code.splitlines()
-
+# Wrap long source-code lines
 wrapped_lines = []
-for line in lines:
+
+for line in code.splitlines():
     if not line:
         wrapped_lines.append("")
-    else:
-        while len(line) > 100:
-            wrapped_lines.append(line[:100])
-            line = "    " + line[100:]
-        wrapped_lines.append(line)
+        continue
 
-# Split into manageable PDF sections
+    while len(line) > 95:
+        wrapped_lines.append(line[:95])
+        line = "    " + line[95:]
+
+    wrapped_lines.append(line)
+
+# Divide source code into PDF pages
 chunk_size = 65
 
 for i in range(0, len(wrapped_lines), chunk_size):
-    chunk = "\n".join(wrapped_lines[i:i + chunk_size])
+    chunk = "\n".join(
+        wrapped_lines[i:i + chunk_size]
+    )
 
     elements.append(
         Preformatted(chunk, code_style)
@@ -99,7 +96,7 @@ def add_page_number(canvas, document):
     canvas.drawCentredString(
         A4[0] / 2,
         10 * mm,
-        f"Healthcare Dashboard | Page {document.page}"
+        f"Page {document.page}"
     )
     canvas.restoreState()
 
@@ -109,4 +106,5 @@ doc.build(
     onLaterPages=add_page_number
 )
 
-print(f"PDF created successfully: {output_file}")
+print("PDF generated successfully!")
+print(f"Saved at: {output_file}")
