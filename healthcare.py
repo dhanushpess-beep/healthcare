@@ -170,6 +170,7 @@ if data.empty:
     st.error("No valid patient records found.")
     st.stop()
 
+
 # ================= CHART STYLE =================
 def style_chart(fig, height=380):
     fig.update_layout(
@@ -182,6 +183,7 @@ def style_chart(fig, height=380):
         legend_title_text=""
     )
     return fig
+
 
 # ================= SIDEBAR FILTERS =================
 st.sidebar.title("🎛️ Dashboard Filters")
@@ -320,6 +322,7 @@ if search_query.strip():
     )
     filtered_data = filtered_data[mask]
 
+
 # ================= KPI CALCULATIONS =================
 total_patients = len(filtered_data)
 
@@ -376,190 +379,3 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "💊 Medical Analytics",
     "📋 Patient Records"
 ])
-
-# ================= TAB 1: OVERVIEW =================
-with tab1:
-    st.subheader("📅 Monthly Admission Trends")
-
-    if not filtered_data.empty:
-        monthly = filtered_data.copy()
-        monthly["Month"] = (
-            monthly["date_of_admission"].dt.to_period("M").astype(str)
-        )
-
-        monthly = (
-            monthly.groupby("Month")
-            .size()
-            .reset_index(name="Patients")
-        )
-
-        fig = px.line(
-            monthly,
-            x="Month",
-            y="Patients",
-            markers=True,
-            title="Monthly Admissions",
-            color_discrete_sequence=["#00C6FF"]
-        )
-
-        st.plotly_chart(
-            style_chart(fig),
-            use_container_width=True
-        )
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-            condition_data = (
-                filtered_data["medical_condition"]
-                .value_counts()
-                .reset_index()
-            )
-            condition_data.columns = ["Condition", "Patients"]
-
-            fig = px.pie(
-                condition_data,
-                names="Condition",
-                values="Patients",
-                hole=0.5,
-                title="Medical Conditions Breakdown",
-                color_discrete_sequence=COLORS
-            )
-
-            st.plotly_chart(
-                style_chart(fig),
-                use_container_width=True
-            )
-
-        with c2:
-            admission_data = (
-                filtered_data["admission_type"]
-                .value_counts()
-                .reset_index()
-            )
-            admission_data.columns = ["Admission Type", "Patients"]
-
-            fig = px.bar(
-                admission_data,
-                x="Admission Type",
-                y="Patients",
-                color="Admission Type",
-                title="Admission Distribution",
-                color_discrete_sequence=COLORS
-            )
-
-            st.plotly_chart(
-                style_chart(fig),
-                use_container_width=True
-            )
-    else:
-        st.info("No records match the current filters.")
-
-# ================= TAB 2: PATIENT ANALYTICS =================
-with tab2:
-    st.subheader("👥 Patient Demographics")
-
-    if not filtered_data.empty:
-        c1, c2 = st.columns(2)
-
-        with c1:
-            fig = px.histogram(
-                filtered_data,
-                x="age",
-                nbins=20,
-                title="Age Distribution",
-                color_discrete_sequence=["#00C6FF"]
-            )
-            st.plotly_chart(
-                style_chart(fig),
-                use_container_width=True
-            )
-
-        with c2:
-            gender_data = (
-                filtered_data["gender"]
-                .value_counts()
-                .reset_index()
-            )
-            gender_data.columns = ["Gender", "Patients"]
-
-            fig = px.pie(
-                gender_data,
-                names="Gender",
-                values="Patients",
-                hole=0.5,
-                title="Gender Distribution",
-                color_discrete_sequence=COLORS
-            )
-            st.plotly_chart(
-                style_chart(fig),
-                use_container_width=True
-            )
-
-        blood_data = (
-            filtered_data["blood_type"]
-            .value_counts()
-            .reset_index()
-        )
-        blood_data.columns = ["Blood Type", "Patients"]
-
-        fig = px.bar(
-            blood_data,
-            x="Blood Type",
-            y="Patients",
-            color="Blood Type",
-            title="Blood Group Analysis",
-            color_discrete_sequence=COLORS
-        )
-        st.plotly_chart(
-            style_chart(fig),
-            use_container_width=True
-        )
-    else:
-        st.info("No patient records available.")
-
-# ================= TAB 3: HOSPITAL ANALYTICS =================
-with tab3:
-    st.subheader("🏥 Hospital Performance")
-
-    if not filtered_data.empty:
-        hospital_stats = (
-            filtered_data.groupby("hospital")
-            .agg(
-                Patients=("name", "count"),
-                Total_Billing=("billing_amount", "sum"),
-                Average_Billing=("billing_amount", "mean"),
-                Average_Stay=("valid_stay", "mean")
-            )
-            .reset_index()
-        )
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-            top_hospitals = hospital_stats.nlargest(10, "Patients")
-
-            fig = px.bar(
-                top_hospitals,
-                x="Patients",
-                y="hospital",
-                orientation="h",
-                title="Top 10 Hospitals by Patients",
-                color="Patients",
-                color_continuous_scale="Blues"
-            )
-            fig.update_layout(
-                yaxis=dict(autorange="reversed")
-            )
-            st.plotly_chart(
-                style_chart(fig),
-                use_container_width=True
-            )
-
-        with c2:
-            top_billing = hospital_stats.nlargest(
-                10, "Total_Billing"
-            )
-
-            fig = px.bar
-            )
