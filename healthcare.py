@@ -28,9 +28,11 @@ st.markdown("""
     background-color: #080D19;
     color: white;
 }
+
 h1,h2,h3,h4,p,label {
     color: white !important;
 }
+
 [data-testid="stMetric"] {
     border-radius: 16px;
     padding: 18px;
@@ -39,33 +41,37 @@ h1,h2,h3,h4,p,label {
     box-shadow: 0 8px 25px rgba(0,0,0,.4);
     transition: transform .25s ease;
 }
+
 [data-testid="stMetric"]:hover {
     transform: translateY(-5px);
 }
+
 [data-testid="stHorizontalBlock"] > div:nth-child(1)
 [data-testid="stMetric"] {
     background: linear-gradient(135deg,#00C6FF,#0072FF);
 }
+
 [data-testid="stHorizontalBlock"] > div:nth-child(2)
 [data-testid="stMetric"] {
     background: linear-gradient(135deg,#C471F5,#8E2DE2);
 }
+
 [data-testid="stHorizontalBlock"] > div:nth-child(3)
 [data-testid="stMetric"] {
     background: linear-gradient(135deg,#00F2A9,#008F5A);
 }
+
 [data-testid="stHorizontalBlock"] > div:nth-child(4)
 [data-testid="stMetric"] {
     background: linear-gradient(135deg,#FFD200,#F12711);
 }
+
 [data-testid="stMetricLabel"],
 [data-testid="stMetricValue"] {
     color: white !important;
     font-weight: bold !important;
 }
-[data-testid="stSidebar"] {
-    background: #101827;
-}
+
 .stDownloadButton button {
     background: linear-gradient(135deg,#2563EB,#7C3AED);
     color: white !important;
@@ -73,14 +79,28 @@ h1,h2,h3,h4,p,label {
     border: none;
     font-weight: bold;
 }
+
 div[data-baseweb="select"] > div {
     background: #172033;
 }
+
 div[data-baseweb="select"] span {
     color: white;
 }
+
+div[data-testid="stTextInput"] input {
+    background-color: #172033;
+    color: white;
+}
+
+div[data-testid="stDateInput"] input {
+    background-color: #172033;
+    color: white;
+}
+
 </style>
 """, unsafe_allow_html=True)
+
 
 # ================= HEADER =================
 col1, col2 = st.columns([1, 8])
@@ -93,21 +113,27 @@ with col1:
 
 with col2:
     st.title("Healthcare Performance Dashboard")
-    st.caption("Advanced Healthcare Analytics and Performance Monitoring")
+    st.caption(
+        "Advanced Healthcare Analytics and Performance Monitoring"
+    )
 
 st.markdown("---")
+
 
 # ================= LOAD DATA =================
 @st.cache_data
 def load_data(file_path, modified_time):
     df = pd.read_csv(file_path)
+
     df.columns = (
         df.columns.astype(str)
         .str.strip()
         .str.lower()
         .str.replace(r"\s+", "_", regex=True)
     )
+
     return df
+
 
 @st.cache_data
 def clean_data(df):
@@ -128,6 +154,7 @@ def clean_data(df):
         raise ValueError(f"Missing columns: {missing}")
 
     df["age"] = pd.to_numeric(df["age"], errors="coerce")
+
     df["billing_amount"] = pd.to_numeric(
         df["billing_amount"], errors="coerce"
     )
@@ -153,15 +180,19 @@ def clean_data(df):
     ).reset_index(drop=True)
 
 
+# ================= CHECK DATASET =================
 if not CSV_FILE.exists():
     st.error("healthcare_dataset.csv not found!")
-    st.info("Place the CSV file in the same folder as healthcare.py.")
+    st.info(
+        "Place the CSV file in the same folder as healthcare.py."
+    )
     st.stop()
 
 try:
     data = clean_data(
         load_data(str(CSV_FILE), CSV_FILE.stat().st_mtime)
     )
+
 except Exception as e:
     st.error(f"Dataset error: {e}")
     st.stop()
@@ -185,85 +216,107 @@ def style_chart(fig, height=380):
     return fig
 
 
-# ================= SIDEBAR FILTERS =================
-st.sidebar.title("🎛️ Dashboard Filters")
+# ================= DASHBOARD FILTERS =================
+st.subheader("🎛️ Dashboard Filters")
 
-if st.sidebar.button("🔄 Reset All Filters"):
-    for key in [
-        "hospital_filter", "condition_filter",
-        "gender_filter", "insurance_filter",
-        "admission_filter", "patient_search",
-        "date_filter", "age_filter"
-    ]:
-        st.session_state.pop(key, None)
-    st.rerun()
+filter1, filter2, filter3 = st.columns(3)
 
-selected_hospital = st.sidebar.multiselect(
-    "🏥 Hospital",
-    sorted(data["hospital"].dropna().unique()),
-    key="hospital_filter"
-)
+with filter1:
+    selected_hospital = st.multiselect(
+        "🏥 Hospital",
+        sorted(data["hospital"].dropna().unique()),
+        key="hospital_filter"
+    )
 
-selected_condition = st.sidebar.multiselect(
-    "🩺 Medical Condition",
-    sorted(data["medical_condition"].dropna().unique()),
-    key="condition_filter"
-)
+    selected_condition = st.multiselect(
+        "🩺 Medical Condition",
+        sorted(data["medical_condition"].dropna().unique()),
+        key="condition_filter"
+    )
 
-selected_gender = st.sidebar.multiselect(
-    "👥 Gender",
-    sorted(data["gender"].dropna().unique()),
-    key="gender_filter"
-)
+with filter2:
+    selected_gender = st.multiselect(
+        "👥 Gender",
+        sorted(data["gender"].dropna().unique()),
+        key="gender_filter"
+    )
 
-selected_insurance = st.sidebar.multiselect(
-    "💳 Insurance Provider",
-    sorted(data["insurance_provider"].dropna().unique()),
-    key="insurance_filter"
-)
+    selected_insurance = st.multiselect(
+        "💳 Insurance Provider",
+        sorted(data["insurance_provider"].dropna().unique()),
+        key="insurance_filter"
+    )
 
-selected_admission = st.sidebar.multiselect(
-    "🚑 Admission Type",
-    sorted(data["admission_type"].dropna().unique()),
-    key="admission_filter"
-)
+with filter3:
+    selected_admission = st.multiselect(
+        "🚑 Admission Type",
+        sorted(data["admission_type"].dropna().unique()),
+        key="admission_filter"
+    )
 
-# ================= DATE FILTER =================
-st.sidebar.subheader("📅 Date Range")
+    search_query = st.text_input(
+        "🔍 Search Patient / Doctor / Hospital",
+        key="patient_search"
+    )
+
+
+# ================= DATE AND AGE FILTERS =================
+st.markdown("### 📅 Date and Age Filters")
+
+date_col, age_col, reset_col = st.columns([2, 2, 1])
 
 min_date = data["date_of_admission"].min().date()
 max_date = data["date_of_admission"].max().date()
 
-date_range = st.sidebar.date_input(
-    "Admission Date",
-    value=(min_date, max_date),
-    min_value=min_date,
-    max_value=max_date,
-    key="date_filter"
-)
-
-# ================= AGE FILTER =================
-st.sidebar.subheader("👤 Age Range")
-
-min_age = int(data["age"].min())
-max_age = int(data["age"].max())
-
-if min_age < max_age:
-    age_range = st.sidebar.slider(
-        "Select Age",
-        min_age,
-        max_age,
-        (min_age, max_age),
-        key="age_filter"
+with date_col:
+    date_range = st.date_input(
+        "Admission Date",
+        value=(min_date, max_date),
+        min_value=min_date,
+        max_value=max_date,
+        key="date_filter"
     )
-else:
-    age_range = (min_age, max_age)
 
-# ================= SEARCH =================
-search_query = st.sidebar.text_input(
-    "🔍 Search Patient / Doctor / Hospital",
-    key="patient_search"
-)
+with age_col:
+    min_age = int(data["age"].min())
+    max_age = int(data["age"].max())
+
+    if min_age < max_age:
+        age_range = st.slider(
+            "Select Age Range",
+            min_age,
+            max_age,
+            (min_age, max_age),
+            key="age_filter"
+        )
+    else:
+        age_range = (min_age, max_age)
+
+with reset_col:
+    st.write("")
+    st.write("")
+
+    if st.button(
+        "🔄 Reset Filters",
+        use_container_width=True
+    ):
+        for key in [
+            "hospital_filter",
+            "condition_filter",
+            "gender_filter",
+            "insurance_filter",
+            "admission_filter",
+            "patient_search",
+            "date_filter",
+            "age_filter"
+        ]:
+            st.session_state.pop(key, None)
+
+        st.rerun()
+
+
+st.markdown("---")
+
 
 # ================= APPLY FILTERS =================
 filtered_data = data.copy()
@@ -295,6 +348,7 @@ if selected_admission:
 
 if len(date_range) == 2:
     start_date, end_date = date_range
+
     filtered_data = filtered_data[
         filtered_data["date_of_admission"].dt.date.between(
             start_date, end_date
@@ -302,11 +356,14 @@ if len(date_range) == 2:
     ]
 
 filtered_data = filtered_data[
-    filtered_data["age"].between(age_range[0], age_range[1])
+    filtered_data["age"].between(
+        age_range[0], age_range[1]
+    )
 ]
 
 if search_query.strip():
     q = search_query.strip()
+
     mask = (
         filtered_data["name"].astype(str).str.contains(
             q, case=False, na=False
@@ -320,62 +377,5 @@ if search_query.strip():
             q, case=False, na=False
         )
     )
+
     filtered_data = filtered_data[mask]
-
-
-# ================= KPI CALCULATIONS =================
-total_patients = len(filtered_data)
-
-acute_admissions = filtered_data[
-    filtered_data["admission_type"].astype(str).str.lower().isin(
-        ["urgent", "emergency"]
-    )
-]
-
-emergency_admissions = filtered_data[
-    filtered_data["admission_type"].astype(str).str.lower()
-    == "emergency"
-]
-
-total_billing = filtered_data["billing_amount"].sum()
-avg_billing = filtered_data["billing_amount"].mean()
-avg_age = filtered_data["age"].mean()
-avg_stay = filtered_data["valid_stay"].mean()
-total_hospitals = filtered_data["hospital"].nunique()
-
-# ================= KPI DISPLAY =================
-st.subheader("📊 Key Performance Indicators")
-
-k1, k2, k3, k4 = st.columns(4)
-
-k1.metric("Total Patients", f"{total_patients:,}")
-k2.metric("Acute Admissions", f"{len(acute_admissions):,}")
-k3.metric("Total Billing", f"${total_billing:,.2f}")
-k4.metric(
-    "Average Billing",
-    f"${avg_billing:,.2f}" if pd.notna(avg_billing) else "N/A"
-)
-
-k5, k6, k7, k8 = st.columns(4)
-
-k5.metric(
-    "Average Age",
-    f"{avg_age:.1f} Years" if pd.notna(avg_age) else "N/A"
-)
-k6.metric(
-    "Average Stay",
-    f"{avg_stay:.1f} Days" if pd.notna(avg_stay) else "N/A"
-)
-k7.metric("Total Hospitals", f"{total_hospitals:,}")
-k8.metric("Emergency Admissions", f"{len(emergency_admissions):,}")
-
-st.markdown("---")
-
-# ================= DASHBOARD TABS =================
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "📈 Overview",
-    "👥 Patient Analytics",
-    "🏥 Hospital Analytics",
-    "💊 Medical Analytics",
-    "📋 Patient Records"
-])
