@@ -16,6 +16,7 @@ st.set_page_config(
 )
 
 BASE_DIR = Path(__file__).parent
+
 CSV_FILE = BASE_DIR / "healthcare_dataset.csv"
 LOGO_FILE = BASE_DIR / "healthcare.png"
 
@@ -23,6 +24,7 @@ COLORS = [
     "#00C6FF", "#C471F5", "#00F2A9", "#FFD200",
     "#FF416C", "#FF9F43", "#54A0FF", "#5F27CD"
 ]
+
 
 # =====================================================
 # CUSTOM CSS
@@ -112,13 +114,16 @@ div[data-testid="stDateInput"] input {
 col1, col2 = st.columns([1, 8])
 
 with col1:
+
     if LOGO_FILE.exists():
         st.image(str(LOGO_FILE), width=95)
     else:
         st.markdown("# 🏥")
 
 with col2:
+
     st.title("Healthcare Performance Dashboard")
+
     st.caption(
         "Advanced Healthcare Analytics and Performance Monitoring"
     )
@@ -127,7 +132,7 @@ st.markdown("---")
 
 
 # =====================================================
-# LOAD DATA - OPTIMIZED
+# LOAD DATA
 # =====================================================
 
 @st.cache_data(show_spinner=False)
@@ -145,31 +150,43 @@ def load_data(file_path, modified_time):
     return df
 
 
+# =====================================================
+# DATA CLEANING
+# =====================================================
+
 @st.cache_data(show_spinner=False)
 def clean_data(df):
 
     df = df.copy()
 
     required_cols = [
-        "name", "age", "gender", "blood_type",
-        "medical_condition", "date_of_admission",
-        "doctor", "hospital", "insurance_provider",
-        "billing_amount", "room_number",
-        "admission_type", "discharge_date",
-        "medication", "test_results"
+        "name",
+        "age",
+        "gender",
+        "blood_type",
+        "medical_condition",
+        "date_of_admission",
+        "doctor",
+        "hospital",
+        "room_number",
+        "admission_type",
+        "discharge_date",
+        "medication",
+        "test_results"
     ]
 
-    missing = [c for c in required_cols if c not in df.columns]
+    missing = [
+        c for c in required_cols
+        if c not in df.columns
+    ]
 
     if missing:
-        raise ValueError(f"Missing columns: {missing}")
+        raise ValueError(
+            f"Missing columns: {missing}"
+        )
 
     df["age"] = pd.to_numeric(
         df["age"], errors="coerce"
-    )
-
-    df["billing_amount"] = pd.to_numeric(
-        df["billing_amount"], errors="coerce"
     )
 
     df["date_of_admission"] = pd.to_datetime(
@@ -192,7 +209,6 @@ def clean_data(df):
     df = df.dropna(
         subset=[
             "age",
-            "billing_amount",
             "date_of_admission"
         ]
     )
@@ -201,12 +217,14 @@ def clean_data(df):
 
 
 # =====================================================
-# DATASET CHECK
+# CHECK DATASET
 # =====================================================
 
 if not CSV_FILE.exists():
 
-    st.error("healthcare_dataset.csv not found!")
+    st.error(
+        "healthcare_dataset.csv not found!"
+    )
 
     st.info(
         "Place healthcare_dataset.csv in the same folder as healthcare.py."
@@ -227,12 +245,14 @@ try:
 except Exception as e:
 
     st.error(f"Dataset Error: {e}")
+
     st.stop()
 
 
 if data.empty:
 
     st.error("No valid patient records found.")
+
     st.stop()
 
 
@@ -274,6 +294,7 @@ st.subheader("🎛️ Dashboard Filters")
 
 filter1, filter2, filter3 = st.columns(3)
 
+
 with filter1:
 
     selected_hospital = st.multiselect(
@@ -297,10 +318,10 @@ with filter2:
         key="gender_filter"
     )
 
-    selected_insurance = st.multiselect(
-        "💳 Insurance Provider",
-        sorted(data["insurance_provider"].dropna().unique()),
-        key="insurance_filter"
+    selected_blood = st.multiselect(
+        "🩸 Blood Group",
+        sorted(data["blood_type"].dropna().unique()),
+        key="blood_filter"
     )
 
 
@@ -327,7 +348,9 @@ st.markdown("### 📅 Date and Age Filters")
 date_col, age_col, reset_col = st.columns([2, 2, 1])
 
 min_date = data["date_of_admission"].min().date()
+
 max_date = data["date_of_admission"].max().date()
+
 
 with date_col:
 
@@ -343,6 +366,7 @@ with date_col:
 with age_col:
 
     min_age = int(data["age"].min())
+
     max_age = int(data["age"].max())
 
     if min_age < max_age:
@@ -374,7 +398,7 @@ with reset_col:
             "hospital_filter",
             "condition_filter",
             "gender_filter",
-            "insurance_filter",
+            "blood_filter",
             "admission_filter",
             "patient_search",
             "date_filter",
@@ -399,35 +423,45 @@ filtered_data = data.copy()
 if selected_hospital:
 
     filtered_data = filtered_data[
-        filtered_data["hospital"].isin(selected_hospital)
+        filtered_data["hospital"].isin(
+            selected_hospital
+        )
     ]
 
 
 if selected_condition:
 
     filtered_data = filtered_data[
-        filtered_data["medical_condition"].isin(selected_condition)
+        filtered_data["medical_condition"].isin(
+            selected_condition
+        )
     ]
 
 
 if selected_gender:
 
     filtered_data = filtered_data[
-        filtered_data["gender"].isin(selected_gender)
+        filtered_data["gender"].isin(
+            selected_gender
+        )
     ]
 
 
-if selected_insurance:
+if selected_blood:
 
     filtered_data = filtered_data[
-        filtered_data["insurance_provider"].isin(selected_insurance)
+        filtered_data["blood_type"].isin(
+            selected_blood
+        )
     ]
 
 
 if selected_admission:
 
     filtered_data = filtered_data[
-        filtered_data["admission_type"].isin(selected_admission)
+        filtered_data["admission_type"].isin(
+            selected_admission
+        )
     ]
 
 
@@ -473,7 +507,7 @@ if search_query.strip():
 
 
 # =====================================================
-# EMPTY DATA CHECK
+# CHECK FILTERED DATA
 # =====================================================
 
 if filtered_data.empty:
@@ -495,30 +529,35 @@ total_patients = len(filtered_data)
 
 average_age = filtered_data["age"].mean()
 
-total_billing = filtered_data["billing_amount"].sum()
-
 average_stay = filtered_data["valid_stay"].mean()
 
+total_hospitals = filtered_data["hospital"].nunique()
+
+
 k1, k2, k3, k4 = st.columns(4)
+
 
 k1.metric(
     "👥 Total Patients",
     f"{total_patients:,}"
 )
 
+
 k2.metric(
     "🎂 Average Age",
     f"{average_age:.1f} Years"
 )
 
-k3.metric(
-    "💰 Total Billing",
-    f"${total_billing:,.2f}"
-)
 
-k4.metric(
+k3.metric(
     "🏥 Average Stay",
     f"{average_stay:.1f} Days"
+)
+
+
+k4.metric(
+    "🏨 Total Hospitals",
+    f"{total_hospitals:,}"
 )
 
 
@@ -528,7 +567,9 @@ k4.metric(
 
 st.markdown("---")
 
-st.subheader("📈 Healthcare Analytics & Visualizations")
+st.subheader(
+    "📈 Healthcare Analytics & Visualizations"
+)
 
 
 # =====================================================
@@ -539,7 +580,9 @@ col1, col2 = st.columns(2)
 
 with col1:
 
-    st.markdown("### 🩺 Patients by Medical Condition")
+    st.markdown(
+        "### 🩺 Patients by Medical Condition"
+    )
 
     condition_data = (
         filtered_data.groupby("medical_condition")
@@ -557,7 +600,9 @@ with col1:
         text="patients"
     )
 
-    fig1.update_layout(showlegend=False)
+    fig1.update_layout(
+        showlegend=False
+    )
 
     st.plotly_chart(
         style_chart(fig1),
@@ -572,7 +617,9 @@ with col1:
 
 with col2:
 
-    st.markdown("### 📅 Monthly Patient Admissions")
+    st.markdown(
+        "### 📅 Monthly Patient Admissions"
+    )
 
     monthly_data = filtered_data.copy()
 
@@ -617,7 +664,9 @@ col1, col2 = st.columns(2)
 
 with col1:
 
-    st.markdown("### 👥 Patients by Gender")
+    st.markdown(
+        "### 👥 Patients by Gender"
+    )
 
     gender_data = (
         filtered_data["gender"]
@@ -650,7 +699,9 @@ with col1:
 
 with col2:
 
-    st.markdown("### 🎂 Patient Age Distribution")
+    st.markdown(
+        "### 🎂 Patient Age Distribution"
+    )
 
     fig4 = px.histogram(
         filtered_data,
@@ -672,27 +723,33 @@ with col2:
 
 
 # =====================================================
-# 5. SCATTER PLOT - AGE VS BILLING
+# 5. HEATMAP - CORRELATION
 # =====================================================
 
 col1, col2 = st.columns(2)
 
 with col1:
 
-    st.markdown("### 🔵 Age vs Billing Amount")
-
-    scatter_data = filtered_data.sample(
-        n=min(3000, len(filtered_data)),
-        random_state=42
+    st.markdown(
+        "### 🔥 Numerical Correlation Heatmap"
     )
 
-    fig5 = px.scatter(
-        scatter_data,
-        x="age",
-        y="billing_amount",
-        color="gender",
-        color_discrete_sequence=COLORS,
-        opacity=0.7
+    numeric_data = filtered_data[
+        [
+            "age",
+            "length_of_stay"
+        ]
+    ]
+
+    correlation = numeric_data.corr()
+
+    fig5 = px.imshow(
+        correlation,
+        text_auto=".2f",
+        color_continuous_scale="RdBu_r",
+        zmin=-1,
+        zmax=1,
+        aspect="auto"
     )
 
     st.plotly_chart(
@@ -703,30 +760,32 @@ with col1:
 
 
 # =====================================================
-# 6. HEATMAP - CORRELATION
+# 6. DONUT CHART - BLOOD GROUP
 # =====================================================
 
 with col2:
 
-    st.markdown("### 🔥 Numerical Correlation Heatmap")
+    st.markdown(
+        "### 🩸 Patients by Blood Group"
+    )
 
-    numeric_data = filtered_data[
-        [
-            "age",
-            "billing_amount",
-            "length_of_stay"
-        ]
-    ]
+    blood_data = (
+        filtered_data["blood_type"]
+        .value_counts()
+        .rename_axis("blood_type")
+        .reset_index(name="patients")
+    )
 
-    correlation = numeric_data.corr()
+    fig6 = px.pie(
+        blood_data,
+        names="blood_type",
+        values="patients",
+        hole=0.55,
+        color_discrete_sequence=COLORS
+    )
 
-    fig6 = px.imshow(
-        correlation,
-        text_auto=".2f",
-        color_continuous_scale="RdBu_r",
-        zmin=-1,
-        zmax=1,
-        aspect="auto"
+    fig6.update_traces(
+        textinfo="label+percent"
     )
 
     st.plotly_chart(
@@ -737,29 +796,38 @@ with col2:
 
 
 # =====================================================
-# 7. BOX PLOT - BILLING BY ADMISSION TYPE
+# 7. BAR CHART - HOSPITAL STAY
 # =====================================================
 
-col1, col2 = st.columns(2)
+st.markdown(
+    "### 🏨 Average Hospital Stay by Medical Condition"
+)
 
-with col1:
+stay_data = (
+    filtered_data.dropna(subset=["valid_stay"])
+    .groupby("medical_condition")["valid_stay"]
+    .mean()
+    .reset_index()
+    .sort_values("valid_stay", ascending=False)
+)
 
-    st.markdown("### 📦 Billing Amount by Admission Type")
+if not stay_data.empty:
 
-    box_data = filtered_data.sample(
-        n=min(5000, len(filtered_data)),
-        random_state=42
+    fig7 = px.bar(
+        stay_data,
+        x="medical_condition",
+        y="valid_stay",
+        color="medical_condition",
+        color_discrete_sequence=COLORS,
+        labels={
+            "valid_stay": "Average Stay (Days)",
+            "medical_condition": "Medical Condition"
+        }
     )
 
-    fig7 = px.box(
-        box_data,
-        x="admission_type",
-        y="billing_amount",
-        color="admission_type",
-        color_discrete_sequence=COLORS
+    fig7.update_layout(
+        showlegend=False
     )
-
-    fig7.update_layout(showlegend=False)
 
     st.plotly_chart(
         style_chart(fig7),
@@ -767,108 +835,9 @@ with col1:
         config=CHART_CONFIG
     )
 
+else:
 
-# =====================================================
-# 8. DONUT CHART - BLOOD GROUP
-# =====================================================
-
-with col2:
-
-    st.markdown("### 🩸 Patients by Blood Group")
-
-    blood_data = (
-        filtered_data["blood_type"]
-        .value_counts()
-        .rename_axis("blood_type")
-        .reset_index(name="patients")
-    )
-
-    fig8 = px.pie(
-        blood_data,
-        names="blood_type",
-        values="patients",
-        hole=0.55,
-        color_discrete_sequence=COLORS
-    )
-
-    fig8.update_traces(
-        textinfo="label+percent"
-    )
-
-    st.plotly_chart(
-        style_chart(fig8),
-        use_container_width=True,
-        config=CHART_CONFIG
-    )
-
-
-# =====================================================
-# 9. BAR CHART - INSURANCE BILLING
-# =====================================================
-
-col1, col2 = st.columns(2)
-
-with col1:
-
-    st.markdown("### 💳 Average Billing by Insurance Provider")
-
-    insurance_data = (
-        filtered_data.groupby("insurance_provider")[
-            "billing_amount"
-        ]
-        .mean()
-        .reset_index()
-        .sort_values("billing_amount", ascending=False)
-    )
-
-    fig9 = px.bar(
-        insurance_data,
-        x="insurance_provider",
-        y="billing_amount",
-        color="insurance_provider",
-        color_discrete_sequence=COLORS
-    )
-
-    fig9.update_layout(showlegend=False)
-
-    st.plotly_chart(
-        style_chart(fig9),
-        use_container_width=True,
-        config=CHART_CONFIG
-    )
-
-
-# =====================================================
-# 10. BAR CHART - LENGTH OF STAY
-# =====================================================
-
-with col2:
-
-    st.markdown("### 🏨 Average Hospital Stay by Condition")
-
-    stay_data = (
-        filtered_data.dropna(subset=["valid_stay"])
-        .groupby("medical_condition")["valid_stay"]
-        .mean()
-        .reset_index()
-        .sort_values("valid_stay", ascending=False)
-    )
-
-    fig10 = px.bar(
-        stay_data,
-        x="medical_condition",
-        y="valid_stay",
-        color="medical_condition",
-        color_discrete_sequence=COLORS
-    )
-
-    fig10.update_layout(showlegend=False)
-
-    st.plotly_chart(
-        style_chart(fig10),
-        use_container_width=True,
-        config=CHART_CONFIG
-    )
+    st.info("No valid hospital stay data available.")
 
 
 # =====================================================
@@ -883,11 +852,11 @@ display_columns = [
     "name",
     "age",
     "gender",
+    "blood_type",
     "medical_condition",
     "hospital",
     "doctor",
     "admission_type",
-    "billing_amount",
     "length_of_stay",
     "test_results"
 ]
@@ -905,7 +874,9 @@ st.dataframe(
 
 st.markdown("---")
 
-st.subheader("📥 Download Healthcare Report")
+st.subheader(
+    "📥 Download Healthcare Report"
+)
 
 csv_data = filtered_data.to_csv(
     index=False
@@ -928,7 +899,11 @@ st.markdown("---")
 
 st.markdown(
     """
-    <div style="text-align:center; color:#9CA3AF; padding:15px;">
+    <div style="
+        text-align:center;
+        color:#9CA3AF;
+        padding:15px;
+    ">
         🏥 Healthcare Performance Dashboard
         <br>
         Advanced Healthcare Analytics & Data Visualization
@@ -936,4 +911,3 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
-
